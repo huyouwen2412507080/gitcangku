@@ -1,0 +1,857 @@
+:root {
+  /* macOS Sequoia / Sonoma 色彩与毛玻璃系统变量 */
+  --el-color-primary: #007aff;
+  --el-color-primary-light-3: #409cff;
+  --el-color-primary-light-5: #79b8ff;
+  --el-color-primary-light-7: #b3d7ff;
+  --el-color-primary-light-8: #cce4ff;
+  --el-color-primary-light-9: #eaf3ff;
+  --el-color-primary-dark-2: #0062cc;
+  --el-color-success: #28cd41;
+  --el-color-warning: #ff9500;
+  --el-color-danger: #ff3b30;
+  --el-border-radius-base: 8px;
+  --el-border-radius-small: 6px;
+
+  --sy-zhubei-beijing: #f5f6fa;
+  --sy-cebianlan-boli: rgba(29, 43, 58, 0.94);
+  --sy-kapian-beijing: rgba(255, 255, 255, 0.9);
+  --sy-kapian-biankuang: rgba(60, 60, 67, 0.1);
+  --sy-kapian-yinying: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.04);
+  --sy-kapian-xuanfu-yinying: 0 4px 12px rgba(15, 23, 42, 0.06), 0 14px 32px rgba(15, 23, 42, 0.07);
+  --sy-jiaodian-huan: 0 0 0 3px rgba(0, 122, 255, 0.22);
+  --sy-tanxing-quxian: cubic-bezier(0.22, 1, 0.36, 1);
+  --sy-zhuzi: #1d1d1f;
+  --sy-cizi: #6e6e73;
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  background: radial-gradient(circle at 12% 10%, #eef4ff 0%, #f5f6fa 45%, #f2f4f8 100%);
+  color: var(--sy-zhuzi);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 全局隐藏所有页面与容器默认滚动条（保留正常滚轮与触控板滚动功能） */
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.el-scrollbar__bar {
+  display: none !important;
+}
+
+/* 溯源系统 sy 公共辅助样式 */
+.sy-cursor {
+  cursor: pointer;
+}
+
+.sy-yemiantoubu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sy-yemianbiaoti {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--sy-zhuzi);
+  line-height: 1.3;
+}
+
+.sy-fubiaoti {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--sy-cizi);
+}
+
+.sy-mokuaitoubu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sy-mokuaibiaoti {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--sy-zhuzi);
+}
+
+.sy-jianju-shang {
+  margin-top: 16px;
+}
+
+.sy-jianju-xia {
+  margin-bottom: 16px;
+}
+
+.sy-dengkuan {
+  font-family: ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, 'Courier New', monospace;
+  word-break: break-all;
+}
+
+.sy-shuzidenkuan {
+  font-variant-numeric: tabular-nums;
+}
+
+.sy-kapian {
+  border-radius: 14px;
+  border: 1px solid var(--sy-kapian-biankuang);
+  background-color: var(--sy-kapian-beijing);
+  backdrop-filter: saturate(180%) blur(18px);
+  box-shadow: var(--sy-kapian-yinying);
+  transition: transform 0.28s var(--sy-tanxing-quxian), box-shadow 0.28s var(--sy-tanxing-quxian), border-color 0.22s ease;
+}
+
+.sy-yemian {
+  flex: 1 0 auto;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.sy-kapian-man {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sy-kapian-man > .el-card__header {
+  flex-shrink: 0;
+}
+
+.sy-kapian-man > .el-card__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sy-biaoge-man {
+  flex: 1;
+  min-height: 240px;
+  display: flex;
+  flex-direction: column;
+}
+
+.sy-biaoge-man .el-table__inner-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.sy-biaoge-man .el-table__body-wrapper {
+  flex: 1;
+}
+
+.sy-biaoge-man .el-table__empty-block {
+  min-height: 180px;
+}
+
+.sy-kapian.is-hover-shadow:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--sy-kapian-xuanfu-yinying);
+}
+
+/* 全局 Element Plus macOS 风格精修 */
+.sy-kapian .el-card__header {
+  padding: 14px 18px;
+  border-bottom: 1px solid rgba(60, 60, 67, 0.08);
+}
+
+.sy-kapian .el-card__body {
+  padding: 18px;
+}
+
+.el-button {
+  border-radius: 8px;
+  font-weight: 500;
+  transition: transform 0.16s var(--sy-tanxing-quxian), background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.el-button:active:not(.is-disabled) {
+  transform: scale(0.97);
+}
+
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper {
+  border-radius: 8px;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus,
+.el-select__wrapper.is-focused {
+  box-shadow: var(--sy-jiaodian-huan), 0 0 0 1px #007aff inset !important;
+}
+
+.el-alert {
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(60, 60, 67, 0.08);
+}
+
+.el-tag {
+  border-radius: 999px;
+  font-weight: 500;
+}
+
+.el-dialog {
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.16);
+}
+
+.el-table {
+  border-radius: 10px;
+  overflow: hidden;
+  --el-table-border-color: rgba(60, 60, 67, 0.09);
+  --el-table-header-bg-color: rgba(242, 244, 248, 0.72);
+  --el-table-row-hover-bg-color: rgba(0, 122, 255, 0.045);
+}
+
+.el-table th.el-table__cell {
+  font-weight: 600;
+  color: var(--sy-cizi);
+}
+
+.el-table__row {
+  transition: background-color 0.18s ease;
+}
+
+/* macOS 状态呼吸脉冲与页面 / 内容柔和过渡动画 */
+@keyframes syMaichong {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(40, 205, 65, 0.42);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(40, 205, 65, 0);
+  }
+}
+
+@keyframes syJingbaoMaichong {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(255, 59, 48, 0.36);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(255, 59, 48, 0);
+  }
+}
+
+.sy-maichong-lu {
+  animation: syMaichong 2.4s ease-in-out infinite;
+}
+
+.sy-maichong-hong {
+  animation: syJingbaoMaichong 1.8s ease-in-out infinite;
+}
+
+.sy-yemianqiehuan-enter-active,
+.sy-yemianqiehuan-leave-active {
+  transition: opacity 0.2s var(--sy-tanxing-quxian), transform 0.22s var(--sy-tanxing-quxian);
+}
+
+.sy-yemianqiehuan-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.sy-yemianqiehuan-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.sy-danru-enter-active,
+.sy-danru-leave-active {
+  transition: opacity 0.24s var(--sy-tanxing-quxian), transform 0.24s var(--sy-tanxing-quxian);
+}
+
+.sy-danru-enter-from,
+.sy-danru-leave-to {
+  opacity: 0;
+  transform: translateY(6px) scale(0.99);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sy-kapian,
+  .el-button,
+  .sy-yemianqiehuan-enter-active,
+  .sy-yemianqiehuan-leave-active,
+  .sy-danru-enter-active,
+  .sy-danru-leave-active,
+  .sy-maichong-lu,
+  .sy-maichong-hong {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ==========================================================================
+   链上驾驶舱扩展 —— sy-* 体系延续（多主题 / 命令面板 / 节点健康可视化）
+   说明：以上原始 macOS 体系完整保留，以下为驾驶舱新增能力，全部沿用 sy- 前缀。
+   主题通过 <html data-sy-zhuti="..."> 切换；默认「清新薄荷」。
+   ========================================================================== */
+/* ==========================================================================
+   四套主题 = 四套「场景语言」
+   不只换色相，而是同时改变：Element Plus 组件主色 / 页面背景纹理 /
+   顶部指挥栏 / 侧边栏 / 卡片形态与描边 / 装饰光效。
+   —— 主题一：清新薄荷（默认）：通透白玻璃 + 薄荷细网格 + 柔和绿晕
+   ========================================================================== */
+:root,
+html[data-sy-zhuti="qingxin"] {
+  /* Element Plus 组件主色跟随主题（按钮 / 开关 / 进度条 / 标签） */
+  --el-color-primary: #0e9f8e;
+  --el-color-primary-light-3: #3db8a8;
+  --el-color-primary-light-5: #6acbbc;
+  --el-color-primary-light-7: #9adfd5;
+  --el-color-primary-light-8: #bceae3;
+  --el-color-primary-light-9: #e6f6f2;
+  --el-color-primary-dark-2: #0a7f72;
+  --el-color-success: #28b06a;
+  --el-color-warning: #e39b2c;
+  --el-color-danger: #e05b63;
+
+  --sy-jiashi-beijing: #eef7f4;
+  --sy-jiashi-beijing-er: #f7fcfb;
+  --sy-jiashi-biankuang: rgba(19, 148, 128, 0.18);
+  --sy-jiashi-biankuang-liang: rgba(19, 148, 128, 0.42);
+  --sy-jiashi-wenzi: #16332e;
+  --sy-jiashi-wenzi-ci: #5c7e77;
+  --sy-jiashi-lan: #0e9f8e;
+  --sy-jiashi-qing: #12b39c;
+  --sy-jiashi-zi: #7c6bd6;
+  --sy-jiashi-hong: #e05b63;
+  --sy-jiashi-huang: #d99a1c;
+  --sy-jiashi-guang: 0 8px 26px rgba(19, 148, 128, 0.12);
+  --sy-jiashi-neiyin: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --sy-zhu-rgb: 19, 148, 128;
+  --sy-qing-rgb: 18, 179, 156;
+  --sy-ci-rgb: 92, 126, 119;
+  --sy-beijing-rgb: 255, 255, 255;
+  --sy-wenzi-rgb: 22, 51, 46;
+  --sy-hong-rgb: 224, 91, 99;
+  --sy-huang-rgb: 217, 154, 28;
+  --sy-zi-rgb: 124, 107, 214;
+
+  /* 场景专属变量 */
+  --sy-changjing-beijing: radial-gradient(circle at 14% 6%, #dff4ec 0%, #eef7f4 44%, #f6fbf9 100%);
+  --sy-changjing-wangge: rgba(19, 148, 128, 0.06);
+  --sy-changjing-wangge-daxiao: 28px;
+  --sy-changjing-kapian: rgba(255, 255, 255, 0.84);
+  --sy-changjing-tiao: linear-gradient(90deg, #12b39c, #0e9f8e);
+  --sy-changjing-ce-biao: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(246,252,250,0.96));
+  --sy-changjing-kapian-yuandian: 14px;
+}
+
+/* —— 主题二：晴空蓝：浅蓝天空渐变 + 深蓝指挥栏 + 冷白描边卡片 —— */
+html[data-sy-zhuti="tiankong"] {
+  --el-color-primary: #1f7fd4;
+  --el-color-primary-light-3: #52a2e0;
+  --el-color-primary-light-5: #80bceb;
+  --el-color-primary-light-7: #afd6f3;
+  --el-color-primary-light-8: #c9e4f7;
+  --el-color-primary-light-9: #eaf4fc;
+  --el-color-primary-dark-2: #1766ae;
+  --el-color-success: #1f9c78;
+  --el-color-warning: #e0a020;
+  --el-color-danger: #dc5b68;
+
+  --sy-jiashi-beijing: #e8f4fd;
+  --sy-jiashi-beijing-er: #f5fbff;
+  --sy-jiashi-biankuang: rgba(31, 127, 212, 0.22);
+  --sy-jiashi-biankuang-liang: rgba(31, 127, 212, 0.5);
+  --sy-jiashi-wenzi: #14304a;
+  --sy-jiashi-wenzi-ci: #5b7d99;
+  --sy-jiashi-lan: #1f7fd4;
+  --sy-jiashi-qing: #1a9bd0;
+  --sy-jiashi-zi: #6c74d0;
+  --sy-jiashi-hong: #dc5b68;
+  --sy-jiashi-huang: #d4971e;
+  --sy-jiashi-guang: 0 10px 30px rgba(31, 127, 212, 0.16);
+  --sy-jiashi-neiyin: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --sy-zhu-rgb: 31, 127, 212;
+  --sy-qing-rgb: 26, 155, 208;
+  --sy-ci-rgb: 91, 125, 153;
+  --sy-beijing-rgb: 255, 255, 255;
+  --sy-wenzi-rgb: 20, 48, 74;
+  --sy-hong-rgb: 220, 91, 104;
+  --sy-huang-rgb: 212, 151, 30;
+  --sy-zi-rgb: 108, 116, 208;
+
+  --sy-changjing-beijing: linear-gradient(165deg, #cfe8fb 0%, #e4f2fd 38%, #f4faff 100%);
+  --sy-changjing-wangge: rgba(255, 255, 255, 0.5);
+  --sy-changjing-wangge-daxiao: 34px;
+  --sy-changjing-kapian: rgba(255, 255, 255, 0.94);
+  --sy-changjing-tiao: linear-gradient(90deg, #0f5fa8, #2f96e0);
+  --sy-changjing-ce-biao: linear-gradient(180deg, #0d5ea8, #1a7cc9);
+  --sy-changjing-kapian-yuandian: 10px;
+}
+
+/* —— 主题三：暖阳橙：暖米纸纹 + 落日橙顶栏 + 奶油卡片 —— */
+html[data-sy-zhuti="nuanyang"] {
+  --el-color-primary: #d97b1f;
+  --el-color-primary-light-3: #e59b4d;
+  --el-color-primary-light-5: #edb77a;
+  --el-color-primary-light-7: #f5d4a8;
+  --el-color-primary-light-8: #f9e4c8;
+  --el-color-primary-light-9: #fdf4e9;
+  --el-color-primary-dark-2: #b36014;
+  --el-color-success: #4d9c63;
+  --el-color-warning: #e6a417;
+  --el-color-danger: #d85f4b;
+
+  --sy-jiashi-beijing: #fff6ea;
+  --sy-jiashi-beijing-er: #fffaf2;
+  --sy-jiashi-biankuang: rgba(190, 110, 32, 0.22);
+  --sy-jiashi-biankuang-liang: rgba(190, 110, 32, 0.5);
+  --sy-jiashi-wenzi: #3d2a1b;
+  --sy-jiashi-wenzi-ci: #8a6c52;
+  --sy-jiashi-lan: #d97b1f;
+  --sy-jiashi-qing: #e0902a;
+  --sy-jiashi-zi: #9a6bb0;
+  --sy-jiashi-hong: #d85f4b;
+  --sy-jiashi-huang: #c98a16;
+  --sy-jiashi-guang: 0 10px 28px rgba(190, 110, 32, 0.14);
+  --sy-jiashi-neiyin: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --sy-zhu-rgb: 217, 123, 31;
+  --sy-qing-rgb: 224, 144, 42;
+  --sy-ci-rgb: 138, 108, 82;
+  --sy-beijing-rgb: 255, 250, 242;
+  --sy-wenzi-rgb: 61, 42, 27;
+  --sy-hong-rgb: 216, 95, 75;
+  --sy-huang-rgb: 201, 138, 22;
+  --sy-zi-rgb: 154, 107, 176;
+
+  --sy-changjing-beijing: repeating-linear-gradient(135deg, #fff7ed 0 20px, #fdf2e3 20px 40px);
+  --sy-changjing-wangge: rgba(190, 110, 32, 0.16);
+  --sy-changjing-wangge-daxiao: 22px;
+  --sy-changjing-kapian: #fffaf1;
+  --sy-changjing-tiao: linear-gradient(90deg, #d97018, #f0a544);
+  --sy-changjing-ce-biao: linear-gradient(180deg, #fffaf1, #fff2e0);
+  --sy-changjing-kapian-yuandian: 20px;
+}
+
+/* —— 主题四：深夜蓝：深空霓虹玻璃（经典深色保留） —— */
+html[data-sy-zhuti="shenye"] {
+  --el-color-primary: #3ea0ff;
+  --el-color-primary-light-3: #6bb7ff;
+  --el-color-primary-light-5: #96cfff;
+  --el-color-primary-light-7: #bfdfff;
+  --el-color-primary-light-8: #d6eaff;
+  --el-color-primary-light-9: #eef6ff;
+  --el-color-primary-dark-2: #2b7fd0;
+  --el-color-success: #31e0c8;
+  --el-color-warning: #ffc857;
+  --el-color-danger: #ff5f6d;
+
+  --sy-jiashi-beijing: #071022;
+  --sy-jiashi-beijing-er: #0d1b33;
+  --sy-jiashi-biankuang: rgba(100, 160, 255, 0.16);
+  --sy-jiashi-biankuang-liang: rgba(100, 160, 255, 0.42);
+  --sy-jiashi-wenzi: #e8f0ff;
+  --sy-jiashi-wenzi-ci: #8ba3c7;
+  --sy-jiashi-lan: #3ea0ff;
+  --sy-jiashi-qing: #31e0c8;
+  --sy-jiashi-zi: #a06bff;
+  --sy-jiashi-hong: #ff5f6d;
+  --sy-jiashi-huang: #ffc857;
+  --sy-jiashi-guang: 0 0 24px rgba(62, 160, 255, 0.16);
+  --sy-jiashi-neiyin: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --sy-zhu-rgb: 62, 160, 255;
+  --sy-qing-rgb: 49, 224, 200;
+  --sy-ci-rgb: 139, 163, 199;
+  --sy-beijing-rgb: 8, 18, 36;
+  --sy-wenzi-rgb: 232, 240, 255;
+  --sy-hong-rgb: 255, 95, 109;
+  --sy-huang-rgb: 255, 200, 87;
+  --sy-zi-rgb: 160, 107, 255;
+
+  --sy-changjing-beijing: radial-gradient(circle at 20% 0%, #102246 0%, #071022 55%, #050b18 100%);
+  --sy-changjing-wangge: rgba(62, 160, 255, 0.08);
+  --sy-changjing-wangge-daxiao: 28px;
+  --sy-changjing-kapian: rgba(13, 27, 51, 0.82);
+  --sy-changjing-tiao: linear-gradient(90deg, #3ea0ff, #31e0c8);
+  --sy-changjing-ce-biao: linear-gradient(180deg, rgba(10,22,44,0.98), rgba(6,14,30,0.98));
+  --sy-changjing-kapian-yuandian: 14px;
+}
+
+/* 驾驶舱网格底纹 */
+.sy-jiashi-wangge {
+  background-image:
+    linear-gradient(rgba(62, 160, 255, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(62, 160, 255, 0.055) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* 扫描光带 */
+@keyframes sySaomiao {
+  0% { transform: translateY(-110%); opacity: 0; }
+  12% { opacity: 0.55; }
+  88% { opacity: 0.55; }
+  100% { transform: translateY(2200%); opacity: 0; }
+}
+.sy-saomiao {
+  animation: sySaomiao 9s linear infinite;
+  pointer-events: none;
+}
+
+/* 节点健康状态点 */
+@keyframes syJiankangMaichong {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(49, 224, 200, 0.5); }
+  50% { box-shadow: 0 0 0 5px rgba(49, 224, 200, 0); }
+}
+.sy-jiankang-dian {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--sy-jiashi-qing);
+  box-shadow: 0 0 8px var(--sy-jiashi-qing);
+  animation: syJiankangMaichong 2.4s ease-in-out infinite;
+}
+.sy-jiankang-dian.lixian {
+  background: var(--sy-jiashi-hong);
+  box-shadow: 0 0 8px var(--sy-jiashi-hong);
+  animation: none;
+}
+
+/* 深色玻璃卡片 */
+.sy-jiashi-kapian {
+  border: 1px solid var(--sy-jiashi-biankuang);
+  background: linear-gradient(135deg, rgba(16, 32, 60, 0.78), rgba(8, 18, 36, 0.86));
+  backdrop-filter: blur(16px) saturate(160%);
+  border-radius: 14px;
+  box-shadow: var(--sy-jiashi-guang), var(--sy-jiashi-neiyin);
+}
+
+/* 命令面板（Ctrl / Cmd + K） */
+.sy-mingling-mianban {
+  border-radius: 16px;
+  border: 1px solid var(--sy-jiashi-biankuang-liang);
+  background: linear-gradient(160deg, rgba(13, 28, 52, 0.97), rgba(6, 14, 30, 0.98));
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55), 0 0 40px rgba(62, 160, 255, 0.12);
+}
+.sy-mingling-mianban .el-dialog__header { display: none; }
+.sy-mingling-mianban .el-dialog__body { padding: 0; }
+.sy-mingling-shuru {
+  height: 58px;
+  border-bottom: 1px solid var(--sy-jiashi-biankuang);
+}
+.sy-mingling-shuru .el-input__wrapper {
+  background: transparent;
+  box-shadow: none !important;
+}
+.sy-mingling-shuru .el-input__inner {
+  color: var(--sy-jiashi-wenzi);
+  font-size: 15px;
+}
+.sy-mingling-xiang {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--sy-jiashi-wenzi-ci);
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.sy-mingling-xiang:hover,
+.sy-mingling-xiang.xuanzhong {
+  background: rgba(62, 160, 255, 0.14);
+  color: var(--sy-jiashi-wenzi);
+}
+.sy-mingling-xiang .jian {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--sy-jiashi-wenzi-ci);
+  border: 1px solid var(--sy-jiashi-biankuang);
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+
+/* 块高等宽数字 */
+.sy-kuaigao {
+  font-family: ui-monospace, 'SF Mono', Menlo, Monaco, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* 快捷磁贴 */
+.sy-kuaisu-cipian {
+  border: 1px solid var(--sy-jiashi-biankuang);
+  background: rgba(62, 160, 255, 0.06);
+  border-radius: 11px;
+  padding: 10px 12px;
+  transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.sy-kuaisu-cipian:hover {
+  transform: translateY(-2px);
+  border-color: var(--sy-jiashi-biankuang-liang);
+  background: rgba(62, 160, 255, 0.13);
+}
+
+/* 告警条 */
+.sy-gaojing-tiao {
+  background: linear-gradient(90deg, rgba(255, 95, 109, 0.16), rgba(255, 95, 109, 0.03));
+  border: 1px solid rgba(255, 95, 109, 0.3);
+  border-radius: 10px;
+}
+
+/* 折叠按钮 */
+.sy-zhedie-anniu {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--sy-jiashi-biankuang);
+  background: rgba(62, 160, 255, 0.08);
+  color: var(--sy-jiashi-wenzi-ci);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.sy-zhedie-anniu:hover {
+  color: #ffffff;
+  border-color: var(--sy-jiashi-lan);
+  background: rgba(62, 160, 255, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sy-saomiao,
+  .sy-jiankang-dian {
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   场景层：背景 / 网格 / 卡片形态全部由主题场景变量驱动。
+   四套主题在这里真正拉开视觉差距，而不只是换个主色。
+   ============================================================ */
+html body {
+  background: var(--sy-changjing-beijing) !important;
+  background-attachment: fixed !important;
+}
+.sy-jiashi-wangge {
+  background-image:
+    linear-gradient(var(--sy-changjing-wangge) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sy-changjing-wangge) 1px, transparent 1px) !important;
+  background-size: var(--sy-changjing-wangge-daxiao) var(--sy-changjing-wangge-daxiao) !important;
+}
+/* 晴空蓝：网格里叠加云光 */
+html[data-sy-zhuti="tiankong"] .sy-jiashi-wangge {
+  background-image:
+    linear-gradient(var(--sy-changjing-wangge) 1px, transparent 1px),
+    radial-gradient(circle at 76% 8%, rgba(255,255,255,0.7) 0, transparent 30%) !important;
+}
+/* 暖阳橙：纸面圆点纹理 */
+html[data-sy-zhuti="nuanyang"] .sy-jiashi-wangge {
+  background-image: radial-gradient(var(--sy-changjing-wangge) 1.3px, transparent 1.3px) !important;
+}
+
+/* —— 卡片形态：薄荷白玻璃 / 晴空蓝顶部蓝边 / 暖阳橙左侧橙边 / 深夜霓虹 —— */
+.sy-jiashi-kapian,
+.neiRongQu .el-card {
+  background: var(--sy-changjing-kapian) !important;
+  border-radius: var(--sy-changjing-kapian-yuandian) !important;
+  color: var(--sy-jiashi-wenzi) !important;
+}
+html[data-sy-zhuti="tiankong"] .sy-jiashi-kapian,
+html[data-sy-zhuti="tiankong"] .neiRongQu .el-card {
+  border-top: 3px solid var(--sy-jiashi-lan) !important;
+  box-shadow: 0 10px 28px rgba(31, 127, 212, 0.15) !important;
+}
+html[data-sy-zhuti="nuanyang"] .sy-jiashi-kapian,
+html[data-sy-zhuti="nuanyang"] .neiRongQu .el-card {
+  border-left: 4px solid var(--sy-jiashi-lan) !important;
+  box-shadow: 0 6px 20px rgba(160, 90, 20, 0.14) !important;
+}
+html[data-sy-zhuti="qingxin"] .sy-jiashi-kapian,
+html[data-sy-zhuti="qingxin"] .neiRongQu .el-card {
+  border-top: 1px solid rgba(19, 148, 128, 0.28) !important;
+}
+
+/* —— 顶部指挥栏：晴空蓝 / 暖阳橙改为实色渐变，白字，一眼可辨 —— */
+.zhiHuiLan { position: relative; }
+.zhiHuiLan::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: -1px;
+  height: 2px;
+  background: var(--sy-changjing-tiao);
+  pointer-events: none;
+  z-index: 2;
+}
+html[data-sy-zhuti="tiankong"] .zhiHuiLan,
+html[data-sy-zhuti="nuanyang"] .zhiHuiLan {
+  --sy-jiashi-wenzi: #ffffff;
+  --sy-jiashi-wenzi-ci: rgba(255, 255, 255, 0.78);
+  --sy-jiashi-biankuang: rgba(255, 255, 255, 0.26);
+  --sy-jiashi-biankuang-liang: rgba(255, 255, 255, 0.55);
+  --sy-jiashi-qing: #b6f0ff;
+  --sy-jiashi-lan: #ffffff;
+  --sy-zhu-rgb: 255, 255, 255;
+  --sy-ci-rgb: 235, 245, 255;
+  --sy-qing-rgb: 182, 240, 255;
+  background: var(--sy-changjing-tiao) !important;
+  border-bottom: none !important;
+  box-shadow: 0 4px 18px rgba(15, 80, 140, 0.22);
+}
+html[data-sy-zhuti="nuanyang"] .zhiHuiLan {
+  --sy-jiashi-qing: #ffe0a8;
+  --sy-qing-rgb: 255, 224, 168;
+  box-shadow: 0 4px 18px rgba(160, 80, 15, 0.2);
+}
+/* 深色顶栏里的品牌小字与时钟保持高对比 */
+html[data-sy-zhuti="tiankong"] .zhiHuiLan .xiTongMing,
+html[data-sy-zhuti="nuanyang"] .zhiHuiLan .xiTongMing,
+html[data-sy-zhuti="tiankong"] .zhiHuiLan .shiZhong,
+html[data-sy-zhuti="nuanyang"] .zhiHuiLan .shiZhong { color: rgba(255, 255, 255, 0.86) !important; }
+
+/* —— 侧边栏：晴空蓝深蓝海、暖阳橙奶油纸、薄荷白玻璃 —— */
+html[data-sy-zhuti="tiankong"] .ceBianLan {
+  --sy-jiashi-wenzi: #ffffff;
+  --sy-jiashi-wenzi-ci: rgba(255, 255, 255, 0.72);
+  --sy-jiashi-biankuang: rgba(255, 255, 255, 0.18);
+  --sy-jiashi-biankuang-liang: rgba(255, 255, 255, 0.42);
+  --sy-jiashi-qing: #8ce8ff;
+  --sy-jiashi-lan: #bfe2ff;
+  --sy-zhu-rgb: 255, 255, 255;
+  --sy-ci-rgb: 210, 236, 255;
+  --sy-qing-rgb: 140, 232, 255;
+  --sy-wenzi-rgb: 255, 255, 255;
+  background: var(--sy-changjing-ce-biao) !important;
+  border-right-color: rgba(255, 255, 255, 0.18) !important;
+}
+html[data-sy-zhuti="nuanyang"] .ceBianLan {
+  background: var(--sy-changjing-ce-biao) !important;
+  border-right: 2px solid rgba(190, 110, 32, 0.24) !important;
+}
+html[data-sy-zhuti="qingxin"] .ceBianLan {
+  background: var(--sy-changjing-ce-biao) !important;
+}
+/* 品牌图标跟随主题渐变，不再固定蓝紫 */
+html .pinPaiTuBiao { background: var(--sy-changjing-tiao) !important; }
+
+/* —— 链状态条 —— */
+html[data-sy-zhuti="tiankong"] .lianZhuangTaiTiao {
+  --sy-jiashi-wenzi: #ffffff;
+  --sy-jiashi-wenzi-ci: rgba(255, 255, 255, 0.76);
+  --sy-jiashi-qing: #8ce8ff;
+  --sy-jiashi-biankuang: rgba(255, 255, 255, 0.2);
+  background: linear-gradient(90deg, rgba(13, 94, 168, 0.96), rgba(26, 124, 201, 0.92)) !important;
+}
+html[data-sy-zhuti="nuanyang"] .lianZhuangTaiTiao {
+  background: linear-gradient(90deg, #fff1dc, #fffaf2) !important;
+}
+
+/* —— 折叠按钮 / 快捷磁贴去掉写死蓝色，跟随主题 —— */
+.sy-zhedie-anniu,
+.sy-kuaisu-cipian { background: rgba(var(--sy-zhu-rgb), 0.08) !important; }
+.sy-zhedie-anniu:hover,
+.sy-kuaisu-cipian:hover { background: rgba(var(--sy-zhu-rgb), 0.18) !important; }
+html:not([data-sy-zhuti="shenye"]) .sy-zhedie-anniu:hover { color: var(--sy-jiashi-wenzi); }
+
+/* —— 明亮主题下表单与弹窗保持浅底深字 —— */
+html:not([data-sy-zhuti="shenye"]) .neiRongQu .el-input__wrapper,
+html:not([data-sy-zhuti="shenye"]) .neiRongQu .el-select__wrapper,
+html:not([data-sy-zhuti="shenye"]) .neiRongQu .el-textarea__inner {
+  background: rgba(var(--sy-zhu-rgb), 0.04) !important;
+}
+html:not([data-sy-zhuti="shenye"]) .neiRongQu .el-input__inner,
+html:not([data-sy-zhuti="shenye"]) .neiRongQu .el-textarea__inner {
+  color: var(--sy-jiashi-wenzi) !important;
+}
+html:not([data-sy-zhuti="shenye"]) .neiRongQu .el-dialog,
+html:not([data-sy-zhuti="shenye"]) .neiRongQu .el-message-box,
+html:not([data-sy-zhuti="shenye"]) .chuangxinChouti,
+html:not([data-sy-zhuti="shenye"]) .huodongChouti .el-drawer,
+html:not([data-sy-zhuti="shenye"]) .qukuaiLiuLanQi {
+  background: var(--sy-changjing-kapian) !important;
+  color: var(--sy-jiashi-wenzi) !important;
+}
+html[data-sy-zhuti="nuanyang"] .qukuaiLiuLanQi,
+html[data-sy-zhuti="nuanyang"] .chuangxinChouti,
+html[data-sy-zhuti="nuanyang"] .huodongChouti .el-drawer {
+  background: #fffaf1 !important;
+}
+
+/* —— 主题切换时的柔和淡入，切换动作可被看见 —— */
+.sy-huanshuru-enter-active { transition: opacity 0.5s ease, transform 0.5s var(--sy-tanxing-quxian); }
+.sy-huanshuru-leave-active { transition: opacity 0.25s ease; }
+.sy-huanshuru-enter-from { opacity: 0; transform: scale(0.985); }
+.sy-huanshuru-leave-to { opacity: 0; }
+
+/* —— 主题过场横幅 —— */
+.sy-zhuti-guoChang {
+  position: fixed;
+  top: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 10px;
+  border-radius: 14px;
+  background: var(--sy-changjing-kapian);
+  border: 1px solid var(--sy-jiashi-biankuang-liang);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(18px);
+  color: var(--sy-jiashi-wenzi);
+  pointer-events: none;
+}
+.sy-zhuti-guoChang .guoChangSeKuai {
+  width: 36px; height: 36px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 17px;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.15);
+}
+.sy-zhuti-guoChang .guoChangWen { display: flex; flex-direction: column; gap: 1px; }
+.sy-zhuti-guoChang strong { font-size: 13px; }
+.sy-zhuti-guoChang small { font-size: 10px; color: var(--sy-jiashi-wenzi-ci); }
+
+/* 顶栏重 defines 了浅色变量，溯源下拉需恢复到该主题的内容区配色 */
+html[data-sy-zhuti="tiankong"] .souSuoJieguoKuang {
+  color: #14304a !important;
+  background: #ffffff !important;
+  border-color: rgba(31, 127, 212, 0.24) !important;
+}
+html[data-sy-zhuti="nuanyang"] .souSuoJieguoKuang {
+  color: #3d2a1b !important;
+  background: #fffaf1 !important;
+  border-color: rgba(190, 110, 32, 0.28) !important;
+}
+html[data-sy-zhuti="tiankong"] .souSuoJieguoKuang .jieguoHang,
+html[data-sy-zhuti="tiankong"] .souSuoJieguoKuang .souSuoZhuangTai,
+html[data-sy-zhuti="tiankong"] .souSuoJieguoKuang .lishiTou,
+html[data-sy-zhuti="tiankong"] .souSuoJieguoKuang .lishiXiang { color: #5b7d99 !important; }
+html[data-sy-zhuti="nuanyang"] .souSuoJieguoKuang .jieguoHang,
+html[data-sy-zhuti="nuanyang"] .souSuoJieguoKuang .souSuoZhuangTai,
+html[data-sy-zhuti="nuanyang"] .souSuoJieguoKuang .lishiTou,
+html[data-sy-zhuti="nuanyang"] .souSuoJieguoKuang .lishiXiang { color: #8a6c52 !important; }
+html[data-sy-zhuti="tiankong"] .souSuoJieguoKuang code,
+html[data-sy-zhuti="tiankong"] .souSuoJieguoKuang .jieguoHang code { color: #1f7fd4 !important; }
+html[data-sy-zhuti="nuanyang"] .souSuoJieguoKuang code,
+html[data-sy-zhuti="nuanyang"] .souSuoJieguoKuang .jieguoHang code { color: #d97b1f !important; }
