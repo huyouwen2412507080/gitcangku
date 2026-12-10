@@ -1,16 +1,85 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import JiedianKapianZu from '../components/jiankong/JiedianKapianZu.vue'
+import QukuaiLiulanqi from '../components/jiankong/QukuaiLiulanqi.vue'
 import { huoquJiedianZhuangtai, chufaJiedianTongbu, huoquQukuaiLiebiao } from '../api/jiedianApi.js'
-import { syDuanHaxi } from '../components/gongju/syGeshihua.js'
 import { syQuanwangShuaxinXinhao, syQuanwangShuaxinZhong } from '../components/gongju/syShuaxinTongzhi.js'
-import { jianceFengxian, SANJI_DENGJI, daoSanji } from '../components/gongju/syFengxianJiancha.js'
+import { jianceFengxian, SANJI_DENGJI } from '../components/gongju/syFengxianJiancha.js'
 
+/* ===== 全网节点与账本状态 ===== */
 const jiedianLiebiao = ref([])
 const quanwangYizhi = ref(false)
 const jiazaiZhong = ref(false)
 const zuihouShuaxin = ref('')
-const tongbuZhong = ref('')
+const tongbuZhongJuese = ref('')
+const cuowuTishi = ref('')
+const qukuaiLiebiao = ref([])
+const laiyuanMingcheng = ref('')
+const lianYouxiao = ref(true)
+
+const zaixianShu = computed(() => jiedianLiebiao.value.filter((j) => j.zaixian).length)
+
+const zhuangtaiHengfuWenben = computed(() => {
+  if (jiedianLiebiao.value.length === 0) {
+    return '正在巡检节点状态...'
+  }
+  if (quanwangYizhi.value && zaixianShu.value === 3) {
+    return '全网 3 节点在线 · 最新区块哈希一致 · 整链校验通过'
+  }
+  if (quanwangYizhi.value) {
+    return `${zaixianShu.value}/3 节点在线 · 在线节点账本一致（存在离线节点）`
+  }
+  return '检测到节点离线或账本校验异常，请核查异常卡片并触发同步恢复'
+})
+
+// 并发加载节点巡检状态与健康区块链账本
+async function jiazaiQuanwangShuju() {
+  jiazaiZhong.value = true
+  syQuanwangShuaxinZhong.value = true
+  cuowuTishi.value = ''
+  try {
+    const [zhuangtaiJieguo, qukuaiJieguo] = await Promise.allSettled([
+      huoquJiedianZhuangtai(),
+      huoquQukuaiLiebiao(),
+    ])
+
+    if (zhuangtaiJieguo.status === 'fulfilled') {
+      quanwangYizhi.value = Boolean(zhuangtaiJieguo.value.quanwangYizhi)
+      jiedianLiebiao.value = zhuangtaiJieguo.value.jiedianLiebiao || []
+    } else {
+      cuowuTishi.value = `巡检节点失败：${zhuangtaiJieguo.reason?.message || '请确认业务后端 4000 端口已启动'}`
+    }
+
+    if (qukuaiJieguo.status === 'fulfilled') {
+      qukuaiLiebiao.value = qukuaiJieguo.value.qukuaiLiebiao || qukuaiJieguo.value.shuju || []
+      laiyuanMingcheng.value = qukuaiJieguo.value.laiyuanMingcheng || qukuaiJieguo.value.laiyuanJiedian || ''
+      lianYouxiao.value = Boolean(qukuaiJieguo.value.lianYouxiao)
+    } else if (!cuowuTishi.value) {
+      cuowuTishi.value = `读取区块账本失败：${qukuaiJieguo.reason?.message || '所有节点均离线'}`
+    }
+    zuihouShuaxin.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+  } finally {
+    jiazaiZhong.value = false
+    syQuanwangShuaxinZhong.value = false
+  }
+}
+
+// 点击节点卡片上的同步按钮
+async function chuliJiedianTongbu(juese) {
+  tongbuZhongJuese.value = juese
+  try {
+    const jieguo = await chufaJiedianTongbu(juese)
+    ElMessage.success(jieguo.xiaoxi || '已触发同步请求')
+    // 等待底层 P2P TCP 同步完成后刷新页面状态
+    await new Promise((resolve) => setTimeout(resolve, 450))
+    await jiazaiQuanwangShuju()
+  } catch (err) {
+    ElMessage.error(err.message || '触发同步失败')
+  } finally {
+    tongbuZhongJuese.value = ''
+  }
+}
 
 /* ===== 风险告警区：固定演示 3 条示例 + 可联动真实检测 ===== */
 const yujingLiebiao = ref([])
@@ -43,8 +112,11 @@ function sanjiSei(lei) { return SANJI_DENGJI[lei]?.se || SANJI_DENGJI.zhengchang
 async function jianceZhenshi() {
   jianceZhong.value = true
   try {
-    const jieguo = await huoquQukuaiLiebiao()
-    const liebiao = jieguo.qukuaiLiebiao || jieguo.shuju || []
+    let liebiao = qukuaiLiebiao.value
+    if (!liebiao.length) {
+      const jieguo = await huoquQukuaiLiebiao()
+      liebiao = jieguo.qukuaiLiebiao || jieguo.shuju || []
+    }
     const zhenshi = jianceFengxian({ qukuaiLiebiao: liebiao, jiedianLiebiao: jiedianLiebiao.value, quanwangYizhi: quanwangYizhi.value })
     if (zhenshi.length) {
       yujingLiebiao.value = zhenshi
@@ -59,50 +131,42 @@ async function jianceZhenshi() {
   } finally { jianceZhong.value = false }
 }
 
-const zaixianShu = computed(() => jiedianLiebiao.value.filter((j) => j.zaixian).length)
-
-async function jiazaiZhuangtai() {
-  jiazaiZhong.value = true
-  try {
-    const jieguo = await huoquJiedianZhuangtai()
-    jiedianLiebiao.value = jieguo.jiedianLiebiao || []
-    quanwangYizhi.value = jieguo.quanwangYizhi
-    zuihouShuaxin.value = new Date().toLocaleTimeString('zh-CN', { hour12: false })
-  } catch (err) {
-    ElMessage.error(err.message)
-  } finally {
-    jiazaiZhong.value = false
-  }
-}
-
-async function tongbu(juese) {
-  tongbuZhong.value = juese
-  try {
-    const jieguo = await chufaJiedianTongbu(juese)
-    ElMessage.success(jieguo.xiaoxi || '已触发同步')
-    setTimeout(jiazaiZhuangtai, 1500)
-  } catch (err) {
-    ElMessage.error(err.message)
-  } finally {
-    tongbuZhong.value = ''
-  }
-}
-
 // 监听侧边栏刷新信号
-watch(syQuanwangShuaxinXinhao, async () => {
-  syQuanwangShuaxinZhong.value = true
-  await jiazaiZhuangtai()
-  syQuanwangShuaxinZhong.value = false
+watch(syQuanwangShuaxinXinhao, () => {
+  jiazaiQuanwangShuju()
 })
 
 onMounted(() => {
-  jiazaiZhuangtai()
+  jiazaiQuanwangShuju()
   yujingLiebiao.value = SHILI_YUJING
 })
 </script>
 
 <template>
-  <div class="yemian">
+  <div class="jiedianjiankong yemian sy-yemian">
+    <div class="sy-yemiantoubu">
+      <h2 class="sy-yemianbiaoti">联盟链与港口节点监控</h2>
+    </div>
+
+    <!-- 全网状态横幅 -->
+    <el-alert
+      v-if="cuowuTishi"
+      :title="cuowuTishi"
+      type="error"
+      show-icon
+      :closable="false"
+      class="sy-jianju-shang sy-jianju-xia"
+    />
+    <el-alert
+      v-else
+      :title="zhuangtaiHengfuWenben"
+      :type="quanwangYizhi ? 'success' : 'warning'"
+      show-icon
+      :closable="false"
+      class="sy-jianju-shang sy-jianju-xia"
+    />
+
+    <!-- 概览统计（增强版保留） -->
     <el-row :gutter="16" class="gailan">
       <el-col :span="8">
         <el-card shadow="never">
@@ -130,7 +194,14 @@ onMounted(() => {
       </el-col>
     </el-row>
 
-    <!-- 风险告警区：正常绿 / 待核实黄 / 异常红 -->
+    <!-- 三节点精致卡片（新组件） -->
+    <JiedianKapianZu
+      :jiedian-liebiao="jiedianLiebiao"
+      :tongbu-zhong-juese="tongbuZhongJuese"
+      @tongbu="chuliJiedianTongbu"
+    />
+
+    <!-- 风险告警区：正常绿 / 待核实黄 / 异常红（增强版保留） -->
     <el-card shadow="never" class="ka fengxianKa">
       <template #header>
         <div class="kaTou">
@@ -156,47 +227,14 @@ onMounted(() => {
       </div>
     </el-card>
 
-    <el-card shadow="never" class="ka">
-      <template #header>
-        <div class="kaTou">
-          <span class="biaoti">自贸港三节点实时巡检</span>
-          <el-button type="primary" size="small" :loading="jiazaiZhong" @click="jiazaiZhuangtai">刷新状态</el-button>
-        </div>
-      </template>
-      <el-alert v-if="quanwangYizhi" title="全网账本一致：三节点在线、哈希相同、整链校验通过" type="success" :closable="false" show-icon style="margin-bottom:16px" />
-      <el-alert v-else title="全网账本尚未一致，请检查离线节点或触发同步" type="warning" :closable="false" show-icon style="margin-bottom:16px" />
-      <el-row :gutter="16">
-        <el-col v-for="jiedian in jiedianLiebiao" :key="jiedian.juese" :span="8">
-          <el-card shadow="hover" class="jiedianKa">
-            <div class="jiedianTou">
-              <span class="mingcheng">{{ jiedian.mingcheng }}</span>
-              <el-tag :type="jiedian.zaixian ? 'success' : 'danger'" effect="dark" size="small">
-                {{ jiedian.zaixian ? '在线' : '离线' }}
-              </el-tag>
-            </div>
-            <div class="xinxiHang"><span>角色标识</span><code>{{ jiedian.juese }}</code></div>
-            <div class="xinxiHang"><span>API 地址</span><code>{{ jiedian.apiDizhi }}</code></div>
-            <div class="xinxiHang"><span>P2P 端口</span><span>{{ jiedian.p2pPort || '-' }}</span></div>
-            <div class="xinxiHang"><span>邻居节点</span><span>{{ jiedian.peerCount ?? '-' }} 个</span></div>
-            <div class="xinxiHang"><span>区块高度</span><el-tag type="info" size="small">{{ jiedian.blockCount ?? '-' }}</el-tag></div>
-            <div class="xinxiHang">
-              <span>账本校验</span>
-              <el-tag :type="jiedian.valid ? 'success' : 'danger'" size="small">{{ jiedian.valid ? '通过' : '失败' }}</el-tag>
-            </div>
-            <div class="xinxiHang">
-              <span>最新哈希</span>
-              <span class="hash" :title="jiedian.latestHash">{{ syDuanHaxi(jiedian.latestHash) }}</span>
-            </div>
-            <div class="xinxiHang" v-if="jiedian.jiaoyanYuanyin && !jiedian.valid">
-              <span>异常原因</span><span class="cuowu">{{ jiedian.jiaoyanYuanyin }}</span>
-            </div>
-            <el-button type="warning" size="small" style="width:100%;margin-top:12px"
-              :loading="tongbuZhong === jiedian.juese" :disabled="!jiedian.zaixian"
-              @click="tongbu(jiedian.juese)">触发该节点同步</el-button>
-          </el-card>
-        </el-col>
-      </el-row>
-    </el-card>
+    <!-- 区块链账本浏览器（新组件） -->
+    <QukuaiLiulanqi
+      :qukuai-liebiao="qukuaiLiebiao"
+      :laiyuan-mingcheng="laiyuanMingcheng"
+      :lian-youxiao="lianYouxiao"
+      :jiazai-zhong="jiazaiZhong"
+      class="ka"
+    />
   </div>
 </template>
 
@@ -205,39 +243,31 @@ onMounted(() => {
 .gailan { margin-bottom: 16px; }
 .tongjiNeirong { display: flex; align-items: center; gap: 14px; }
 .tubiao { width: 52px; height: 52px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
-.shu { font-size: 20px; font-weight: 700; color: #303133; }
-.biaoqian { font-size: 12px; color: #909399; margin-top: 2px; }
+.shu { font-size: 20px; font-weight: 700; color: var(--sy-zhuzi); }
+.biaoqian { font-size: 12px; color: var(--sy-cizi); margin-top: 2px; }
 .ka { margin-bottom: 16px; }
 .kaTou { display: flex; justify-content: space-between; align-items: center; }
 .biaoti { font-weight: 600; }
-.jiedianKa { margin-top: 8px; }
-.jiedianTou { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.mingcheng { font-weight: 600; font-size: 15px; }
-.xinxiHang { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid #f0f0f0; font-size: 12px; }
-.xinxiHang > span:first-child { color: #909399; }
-code { background: #f5f7fa; padding: 2px 5px; border-radius: 4px; font-size: 11px; }
-.hash { font-family: monospace; color: #409eff; font-size: 11px; }
-.cuowu { color: #f56c6c; font-size: 11px; }
 
 /* 风险告警区 */
 .fengxianKa { border-left: 3px solid #e6a23c; }
 .yujingZong { font-size: 11px; font-weight: 500; color: #e6a23c; margin-left: 6px; }
 .sanjiTongji { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-.sanjiPian { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; font-size: 12px; background: #f5f7fa; }
+.sanjiPian { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 8px; font-size: 12px; background: var(--sy-kapian-beijing, #f5f7fa); }
 .sanjiPian .dian { width: 8px; height: 8px; border-radius: 50%; }
 .sanjiPian b { font-size: 14px; }
 .sanjiPian.zhengchang { color: #2e9e5b; } .sanjiPian.zhengchang .dian { background: #2e9e5b; }
 .sanjiPian.daishishi { color: #e6a23c; } .sanjiPian.daishishi .dian { background: #e6a23c; }
 .sanjiPian.yichang { color: #f56c6c; } .sanjiPian.yichang .dian { background: #f56c6c; }
 .yujingLie { display: flex; flex-direction: column; gap: 8px; }
-.yujingXiang { padding: 10px 12px; border-radius: 8px; border: 1px solid #ebeef5; border-left-width: 3px; background: #fff; }
+.yujingXiang { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--sy-biankuang, #ebeef5); border-left-width: 3px; background: var(--sy-kapian-beijing, #fff); }
 .yujingXiang.sj-zhengchang { border-left-color: #2e9e5b; }
 .yujingXiang.sj-daishishi { border-left-color: #e6a23c; }
 .yujingXiang.sj-yichang { border-left-color: #f56c6c; }
 .yujingTou { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .dengjiBiao { color: #fff; font-size: 10px; padding: 2px 8px; border-radius: 10px; }
 .yujingLeixing { font-weight: 600; font-size: 13px; }
-.yujingGuize { font-size: 10px; color: #909399; border: 1px solid #ebeef5; padding: 1px 5px; border-radius: 4px; }
-.yujingShijian { margin-left: auto; font-size: 10px; color: #c0c4cc; }
-.yujingYuan { font-size: 12px; color: #606266; margin-top: 6px; line-height: 1.5; }
+.yujingGuize { font-size: 10px; color: var(--sy-cizi); border: 1px solid var(--sy-biankuang, #ebeef5); padding: 1px 5px; border-radius: 4px; }
+.yujingShijian { margin-left: auto; font-size: 10px; color: var(--sy-cizi); }
+.yujingYuan { font-size: 12px; color: var(--sy-cizi); margin-top: 6px; line-height: 1.5; }
 </style>
