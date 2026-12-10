@@ -16,6 +16,13 @@ import KeXinDuPingFen from './components/chaxun/KeXinDuPingFen.vue';
 import LiuZhuanLuJing from './components/luru/LiuZhuanLuJing.vue';
 import { huoquJiedianZhuangtai, chufaJiedianTongbu, huoquQukuaiLiebiao } from './api/jiedianApi.js';
 import { chaxunSuyuanShijianzhou } from './api/suyuanApi.js';
+import { shiFouYanshiMoShi } from './api/syQingqiu.js';
+import {
+  jianceFengxian,
+  fengxianKoufen,
+  fengxianTongji,
+  zhuruYichang,
+} from './components/gongju/syFengxianJiancha.js';
 import { jueseXuanxiangLiebiao } from './peizhi/jueseZidian.js';
 import { syDuanHaxi } from './components/gongju/syGeshihua.js';
 import {
@@ -54,7 +61,55 @@ const zhuangtaiJiazaiZhong = ref(false);
 
 const zaixianShu = computed(() => jiedianLiebiao.value.filter((xiang) => xiang.zaixian).length);
 const yichangJiedian = computed(() => jiedianLiebiao.value.filter((xiang) => !xiang.zaixian || !xiang.valid));
-const tongzhiShu = computed(() => yichangJiedian.value.length + (jiedianLiebiao.value.length && !quanwangYizhi.value ? 1 : 0));
+
+/* ===== 创新9：事中风险预警（重复流转 / 时间倒挂 / 环节缺失 / 哈希分叉） ===== */
+const dangqianQukuai = ref([]); // 当前视图账本（可能被注入异常）；真实账本始终在后端
+const zhuruLeixing = ref(''); // 当前注入的异常类型：'' 表示无
+const zhuruLeixingMing = computed(() => ({
+  chongfu: '同一批次重复流转',
+  daogua: '节点时间倒挂',
+  queshi: '相邻环节缺少记录',
+  quanbu: '全部异常',
+}[zhuruLeixing.value] || '未知'));
+const yujingLieBiao = computed(() =>
+  jianceFengxian({
+    qukuaiLiebiao: dangqianQukuai.value,
+    jiedianLiebiao: jiedianLiebiao.value,
+    quanwangYizhi: quanwangYizhi.value,
+  }),
+);
+const fengxianTongjiJieguo = computed(() => fengxianTongji(yujingLieBiao.value));
+const youFengxian = computed(() => yujingLieBiao.value.length > 0);
+// 告警总数 = 原有节点异常 + 业务风险预警
+const tongzhiShu = computed(
+  () => yichangJiedian.value.length + (jiedianLiebiao.value.length && !quanwangYizhi.value ? 1 : 0) + yujingLieBiao.value.length,
+);
+
+// 拉取账本并做风险检测；注入类型非空时在副本上制造异常用于演示
+async function jiazaiFengxian() {
+  try {
+    const jieguo = await huoquQukuaiLiebiao();
+    dangqianQukuai.value = jieguo.qukuaiLiebiao || [];
+  } catch (err) {
+    dangqianQukuai.value = [];
+  }
+}
+function zhuruYichangShiyan(leixing) {
+  if (!dangqianQukuai.value.length) {
+    ElMessage.warning('账本尚未加载，请稍后再试');
+    return;
+  }
+  zhuruLeixing.value = leixing;
+  // 注入只改视图数据：用副本替换账本，触发风险规则；真实账本始终在后端，恢复时重新拉取
+  dangqianQukuai.value = zhuruYichang(dangqianQukuai.value, leixing);
+  const shu = fengxianTongjiJieguo.value;
+  ElMessage.warning(`已注入异常，检测到 ${shu.zong} 条风险预警（高危 ${shu.gaowei}）`);
+}
+async function huifuZhenshiShuju() {
+  zhuruLeixing.value = '';
+  await jiazaiFengxian();
+  ElMessage.success('已恢复链上真实数据，风险预警已清除');
+}
 
 async function jiazaiZhuangtai() {
   zhuangtaiJiazaiZhong.value = true;
@@ -95,7 +150,10 @@ const jiankangFen = computed(() => {
   const zaiXianBi = zaixianShu.value / jiedianLiebiao.value.length;
   const youXiaoBi = jiedianLiebiao.value.filter((x) => x.valid).length / jiedianLiebiao.value.length;
   const yiZhiFen = quanwangYizhi.value ? 1 : 0.4;
-  return Math.round((zaiXianBi * 0.4 + youXiaoBi * 0.3 + yiZhiFen * 0.3) * 100);
+  const jiChu = (zaiXianBi * 0.4 + youXiaoBi * 0.3 + yiZhiFen * 0.3) * 100;
+  // 事中风险预警纳入健康度：每条高危 -12 / 中危 -7 / 低危 -3
+  const kou = fengxianKoufen(yujingLieBiao.value);
+  return Math.max(0, Math.round(jiChu - kou));
 });
 const jiankangDengji = computed(() => {
   if (jiankangFen.value >= 90) return { wen: '运行卓越', se: '#31e0c8' };
@@ -525,6 +583,11 @@ function quanjuAnjian(event) {
 
 /* ===================== 标题与生命周期 ===================== */
 const dangqianBiaoti = computed(() => route.meta.biaoti || '自贸港跨境溯源存证系统');
+// 公网演示模式标识：请求层探测到后端不可用后自动置位，顶部显示角标
+const yanshiMoShi = ref(false);
+function gengxinYanshiBiao() {
+  yanshiMoShi.value = shiFouYanshiMoShi();
+}
 const dangqianFuBiaoti = computed(() => ({
   '/jiankong': '实时监控三大联盟链节点的出块、哈希与同步状态',
   '/luru': '商品建档 · 分级签名上链 · 单证存证',
@@ -539,6 +602,9 @@ onMounted(() => {
   shiZhongDingShiQi = setInterval(gengxinShijian, 1000);
   huodongDingShiQi = setInterval(jiazaiHuodong, 30000); // 每 30 秒刷新活动流
   jiazaiZhuangtai();
+  jiazaiFengxian(); // 加载账本并执行风险检测
+  // 请求完成后再判定演示模式（此时请求层已完成后端探测）
+  setTimeout(gengxinYanshiBiao, 800);
   window.addEventListener('keydown', quanjuAnjian);
 });
 
@@ -581,6 +647,7 @@ onUnmounted(() => {
             <span class="xiTongMing">溯源驾驶舱</span>
             <span class="fenGeFu">/</span>
             <span class="dangqianYe">{{ dangqianBiaoti }}</span>
+            <span v-if="yanshiMoShi" class="yanshiBiao" title="公网演示模式：数据来自内置真实账本，写操作仅本地生效">演示模式</span>
           </div>
         </div>
 
@@ -675,11 +742,32 @@ onUnmounted(() => {
               </button>
             </template>
             <div class="tongzhiMianban">
-              <div class="tongzhiBiaoti">链上告警中心</div>
+              <div class="tongzhiBiaoti">
+                链上告警中心
+                <span v-if="youFengxian" class="fengxianJiao">事中预警 {{ fengxianTongjiJieguo.zong }}</span>
+              </div>
               <template v-if="tongzhiShu === 0">
                 <div class="tongzhiKong"><el-icon><CircleCheck /></el-icon> 全网运行正常，暂无告警</div>
               </template>
               <template v-else>
+                <!-- 事中业务风险预警 -->
+                <div
+                  v-for="xiang in yujingLieBiao"
+                  :key="xiang.id"
+                  class="tongzhiXiang fengxianXiang"
+                  :class="'dengji-' + xiang.dengji"
+                >
+                  <el-icon class="jinggaoSe"><WarningFilled /></el-icon>
+                  <div class="tongzhiWenBen">
+                    <strong>
+                      <span class="dengjiBiao" :style="{ background: xiang.dengji === 'gaowei' ? '#ff5f6d' : xiang.dengji === 'zhongwei' ? '#ffc857' : '#3ea0ff' }">{{ xiang.dengjiWen }}</span>
+                      {{ xiang.leixing }}
+                    </strong>
+                    <small class="fengxianYuan">{{ xiang.yan }}</small>
+                    <small class="fengxianShijian">{{ xiang.shijian }}</small>
+                  </div>
+                </div>
+                <!-- 原有节点异常告警 -->
                 <div v-for="xiang in yichangJiedian" :key="xiang.juese" class="tongzhiXiang">
                   <el-icon class="jinggaoSe"><WarningFilled /></el-icon>
                   <div class="tongzhiWenBen">
@@ -722,6 +810,40 @@ onUnmounted(() => {
               <div class="xiangQingTiao"><span>节点在线率 40%</span><el-progress :percentage="jiedianLiebiao.length ? Math.round(zaixianShu / jiedianLiebiao.length * 100) : 0" :show-text="false" :stroke-width="5" /></div>
               <div class="xiangQingTiao"><span>链校验通过 30%</span><el-progress :percentage="jiedianLiebiao.length ? Math.round(jiedianLiebiao.filter((x) => x.valid).length / jiedianLiebiao.length * 100) : 0" :show-text="false" :stroke-width="5" /></div>
               <div class="xiangQingTiao"><span>账本一致性 30%</span><el-progress :percentage="quanwangYizhi ? 100 : 40" :show-text="false" :stroke-width="5" /></div>
+            </div>
+          </el-popover>
+
+          <!-- 风险预警实验室：一键注入业务异常 -->
+          <el-popover placement="bottom-end" :width="310" trigger="click">
+            <template #reference>
+              <button
+                class="gongjuAnniu"
+                :class="{ 'daoLanZhong': !!zhuruLeixing }"
+                :title="zhuruLeixing ? '风险预警进行中 · 点击管理' : '风险预警实验室 · 注入异常演示'"
+              >
+                <el-icon><WarningFilled /></el-icon>
+                <span v-if="youFengxian" class="fengxianXiaoJiao">{{ fengxianTongjiJieguo.zong }}</span>
+              </button>
+            </template>
+            <div class="fengxianShiyanShi">
+              <div class="shiyanTou">
+                <strong>风险预警实验室</strong>
+                <small>从事后存证 → 事中异常提醒</small>
+              </div>
+              <div v-if="zhuruLeixing" class="shiyanZhuangTai">
+                <el-icon class="jinggaoSe"><WarningFilled /></el-icon>
+                已注入「{{ zhuruLeixingMing }}」，检测到 {{ fengxianTongjiJieguo.zong }} 条预警
+              </div>
+              <div class="shiyanAnniuZu">
+                <button class="shiyanAnniu" @click="zhuruYichangShiyan('chongfu')">重复流转</button>
+                <button class="shiyanAnniu" @click="zhuruYichangShiyan('daogua')">时间倒挂</button>
+                <button class="shiyanAnniu" @click="zhuruYichangShiyan('queshi')">环节缺失</button>
+                <button class="shiyanAnniu quan" @click="zhuruYichangShiyan('quanbu')">全部异常</button>
+              </div>
+              <button v-if="zhuruLeixing" class="shiyanHuifu" @click="huifuZhenshiShuju">
+                <el-icon><Refresh /></el-icon> 恢复链上真实数据
+              </button>
+              <div class="shiyanShuo">注入仅作用于当前视图，点击恢复即可回到真实账本。</div>
             </div>
           </el-popover>
 
@@ -801,6 +923,24 @@ onUnmounted(() => {
       </div>
 
       <el-main class="neiRongQu">
+        <!-- 事中风险预警横幅：检测到风险时驾驶舱顶部标红 -->
+        <transition name="sy-danru">
+          <div v-if="youFengxian" class="fengxianHengfu">
+            <div class="hengfuZuo">
+              <el-icon class="hengfuTu"><WarningFilled /></el-icon>
+              <div class="hengfuWen">
+                <strong>检测到 {{ fengxianTongjiJieguo.zong }} 项业务风险</strong>
+                <span>{{ yujingLieBiao[0]?.leixing }} · {{ yujingLieBiao[0]?.yan }}</span>
+              </div>
+            </div>
+            <div class="hengfuYou">
+              <span v-if="fengxianTongjiJieguo.gaowei" class="hengfuPian gaowei">高危 {{ fengxianTongjiJieguo.gaowei }}</span>
+              <span v-if="fengxianTongjiJieguo.zhongwei" class="hengfuPian zhongwei">中危 {{ fengxianTongjiJieguo.zhongwei }}</span>
+              <span v-if="fengxianTongjiJieguo.diwei" class="hengfuPian diwei">低危 {{ fengxianTongjiJieguo.diwei }}</span>
+              <button class="hengfuAnniu" @click="huifuZhenshiShuju">恢复真实数据</button>
+            </div>
+          </div>
+        </transition>
         <transition name="sy-yemianqiehuan" mode="out-in">
           <router-view :key="route.path" />
         </transition>
@@ -1110,6 +1250,7 @@ onUnmounted(() => {
 .xiTongMing { color: var(--sy-jiashi-wenzi-ci); }
 .fenGeFu { color: rgba(var(--sy-ci-rgb), 0.4); }
 .dangqianYe { color: var(--sy-jiashi-wenzi); font-weight: 600; }
+.yanshiBiao { margin-left: 4px; padding: 2px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; color: #fff; background: linear-gradient(135deg, var(--sy-jiashi-lan), var(--sy-jiashi-qing)); box-shadow: 0 2px 8px rgba(var(--sy-zhu-rgb), 0.3); white-space: nowrap; }
 
 /* 搜索区 */
 .zhongJian { position: relative; width: min(360px, 30vw); flex-shrink: 1; }
@@ -1195,6 +1336,44 @@ onUnmounted(() => {
 .tongzhiWenBen strong { font-size: 12px; }
 .tongzhiWenBen small { font-size: 10px; color: var(--sy-jiashi-wenzi-ci); }
 .jinggaoSe { color: var(--sy-jiashi-hong); }
+
+/* ===== 创新9：事中风险预警 ===== */
+.fengxianJiao { float: right; font-size: 10px; font-weight: 500; padding: 1px 7px; border-radius: 10px; color: #fff; background: var(--sy-jiashi-hong); }
+.fengxianXiaoJiao { position: absolute; top: 2px; right: 2px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--sy-jiashi-hong); color: #fff; font-size: 9px; font-weight: 700; line-height: 14px; text-align: center; }
+.fengxianXiang { align-items: flex-start; padding: 10px 0; }
+.fengxianXiang .tongzhiWenBen { gap: 3px; }
+.dengjiBiao { display: inline-block; padding: 1px 5px; border-radius: 4px; color: #fff; font-size: 9px; font-weight: 600; margin-right: 5px; vertical-align: 1px; }
+.fengxianYuan { line-height: 1.5 !important; color: var(--sy-jiashi-wenzi) !important; }
+.fengxianShijian { opacity: 0.6; }
+
+/* 风险实验室弹层 */
+.fengxianShiyanShi { color: var(--sy-jiashi-wenzi); }
+.shiyanTou { display: flex; flex-direction: column; gap: 2px; padding-bottom: 8px; border-bottom: 1px solid var(--sy-jiashi-biankuang); margin-bottom: 10px; }
+.shiyanTou strong { font-size: 13px; }
+.shiyanTou small { font-size: 10px; color: var(--sy-jiashi-wenzi-ci); }
+.shiyanZhuangTai { display: flex; align-items: center; gap: 6px; padding: 7px 9px; margin-bottom: 9px; border-radius: 7px; background: rgba(var(--sy-hong-rgb), 0.1); color: var(--sy-jiashi-hong); font-size: 11px; }
+.shiyanAnniuZu { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.shiyanAnniu { padding: 8px; border: 1px solid var(--sy-jiashi-biankuang); border-radius: 8px; background: rgba(var(--sy-zhu-rgb), 0.05); color: var(--sy-jiashi-wenzi); font-size: 11px; cursor: pointer; transition: 0.2s; }
+.shiyanAnniu:hover { border-color: var(--sy-jiashi-hong); background: rgba(var(--sy-hong-rgb), 0.1); color: var(--sy-jiashi-hong); }
+.shiyanAnniu.quan { grid-column: 1 / -1; background: linear-gradient(135deg, rgba(var(--sy-hong-rgb), 0.15), rgba(var(--sy-huang-rgb), 0.15)); font-weight: 600; }
+.shiyanHuifu { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 9px; padding: 8px; border: 1px solid var(--sy-jiashi-qing); border-radius: 8px; background: rgba(var(--sy-qing-rgb), 0.1); color: var(--sy-jiashi-qing); font-size: 11px; cursor: pointer; }
+.shiyanHuifu:hover { background: rgba(var(--sy-qing-rgb), 0.2); }
+.shiyanShuo { margin-top: 8px; font-size: 9px; color: var(--sy-jiashi-wenzi-ci); line-height: 1.5; }
+
+/* 驾驶舱顶部风险横幅 */
+.fengxianHengfu { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 14px; padding: 10px 14px; border: 1px solid rgba(var(--sy-hong-rgb), 0.45); border-left: 4px solid var(--sy-jiashi-hong); border-radius: 10px; background: linear-gradient(100deg, rgba(var(--sy-hong-rgb), 0.13), rgba(var(--sy-huang-rgb), 0.07)); box-shadow: 0 4px 18px rgba(var(--sy-hong-rgb), 0.12); }
+.hengfuZuo { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.hengfuTu { font-size: 20px; color: var(--sy-jiashi-hong); flex-shrink: 0; }
+.hengfuWen { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hengfuWen strong { font-size: 13px; color: var(--sy-jiashi-hong); }
+.hengfuWen span { font-size: 11px; color: var(--sy-jiashi-wenzi-ci); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hengfuYou { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.hengfuPian { padding: 2px 8px; border-radius: 10px; color: #fff; font-size: 10px; font-weight: 600; }
+.hengfuPian.gaowei { background: #ff5f6d; }
+.hengfuPian.zhongwei { background: #ffc857; }
+.hengfuPian.diwei { background: #3ea0ff; }
+.hengfuAnniu { padding: 5px 10px; border: 1px solid var(--sy-jiashi-qing); border-radius: 7px; background: rgba(var(--sy-qing-rgb), 0.1); color: var(--sy-jiashi-qing); font-size: 11px; cursor: pointer; white-space: nowrap; }
+.hengfuAnniu:hover { background: rgba(var(--sy-qing-rgb), 0.2); }
 
 /* ===== 链状态条 ===== */
 .lianZhuangTaiTiao {
@@ -1318,6 +1497,7 @@ onUnmounted(() => {
   color: var(--sy-jiashi-wenzi-ci);
   font-size: 15px; cursor: pointer;
   transition: all 0.2s ease;
+  position: relative;
 }
 .gongjuAnniu:hover { color: #fff; background: rgba(var(--sy-zhu-rgb), 0.2); border-color: var(--sy-jiashi-biankuang-liang); }
 

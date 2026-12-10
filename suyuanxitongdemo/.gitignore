@@ -5,6 +5,9 @@
 # WorkBuddy 内部数据（工作日志 / 项目记忆，严禁上传）
 .workbuddy/
 
+# 发布应用标记文件（内部产物，非项目源码）
+*.genie
+
 # 私钥与密钥（严禁上传，泄露等于把签名权送人）
 backend/keys/jueseMiyao.json
 *.pem
