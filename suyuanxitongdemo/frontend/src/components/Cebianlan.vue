@@ -65,7 +65,7 @@ function shuaxinQuanwang() {
     <!-- 品牌区 -->
     <div class="pinPaiQu">
       <div class="pinPaiTuBiao">
-        <el-icon><Link /></el-icon>
+        <img src="/pic2.png" alt="三亚学院校徽" class="xiaoHuiTu" />
         <span class="saoMiaoGuang sy-saomiao"></span>
       </div>
       <div v-if="zhanKai" class="pinPaiWenBen">
@@ -223,17 +223,22 @@ function shuaxinQuanwang() {
 }
 .pinPaiTuBiao {
   position: relative;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   flex-shrink: 0;
   border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
-  color: #ffffff;
-  background: linear-gradient(135deg, #3ea0ff, #a06bff);
+  overflow: hidden;
+  background: #ffffff;
   box-shadow: 0 4px 16px rgba(var(--sy-zhu-rgb), 0.4);
+}
+.xiaoHuiTu {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
   overflow: hidden;
 }
 .saoMiaoGuang {
