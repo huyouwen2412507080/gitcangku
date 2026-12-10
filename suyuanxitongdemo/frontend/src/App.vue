@@ -79,6 +79,12 @@ const yujingLieBiao = computed(() =>
   }),
 );
 const fengxianTongjiJieguo = computed(() => fengxianTongji(yujingLieBiao.value));
+// 界面统一用「正常 / 待核实 / 异常」三档展示
+const sanjiTongjiJieguo = computed(() => ({
+  zhengchang: yujingLieBiao.value.filter((x) => x.sanji?.lei === 'zhengchang').length,
+  daishishi: yujingLieBiao.value.filter((x) => x.sanji?.lei === 'daishishi').length,
+  yichang: yujingLieBiao.value.filter((x) => x.sanji?.lei === 'yichang').length,
+}));
 const youFengxian = computed(() => yujingLieBiao.value.length > 0);
 // 告警总数 = 原有节点异常 + 业务风险预警
 const tongzhiShu = computed(
@@ -103,7 +109,7 @@ function zhuruYichangShiyan(leixing) {
   // 注入只改视图数据：用副本替换账本，触发风险规则；真实账本始终在后端，恢复时重新拉取
   dangqianQukuai.value = zhuruYichang(dangqianQukuai.value, leixing);
   const shu = fengxianTongjiJieguo.value;
-  ElMessage.warning(`已注入异常，检测到 ${shu.zong} 条风险预警（高危 ${shu.gaowei}）`);
+  ElMessage.warning(`已注入异常，检测到 ${shu.zong} 条风险预警（异常 ${sanjiTongjiJieguo.value.yichang}）`);
 }
 async function huifuZhenshiShuju() {
   zhuruLeixing.value = '';
@@ -760,7 +766,7 @@ onUnmounted(() => {
                   <el-icon class="jinggaoSe"><WarningFilled /></el-icon>
                   <div class="tongzhiWenBen">
                     <strong>
-                      <span class="dengjiBiao" :style="{ background: xiang.dengji === 'gaowei' ? '#ff5f6d' : xiang.dengji === 'zhongwei' ? '#ffc857' : '#3ea0ff' }">{{ xiang.dengjiWen }}</span>
+                      <span class="dengjiBiao" :style="{ background: xiang.sanji?.se || '#e6a23c' }">{{ xiang.sanji?.wen || '待核实' }}</span>
                       {{ xiang.leixing }}
                     </strong>
                     <small class="fengxianYuan">{{ xiang.yan }}</small>
@@ -934,9 +940,8 @@ onUnmounted(() => {
               </div>
             </div>
             <div class="hengfuYou">
-              <span v-if="fengxianTongjiJieguo.gaowei" class="hengfuPian gaowei">高危 {{ fengxianTongjiJieguo.gaowei }}</span>
-              <span v-if="fengxianTongjiJieguo.zhongwei" class="hengfuPian zhongwei">中危 {{ fengxianTongjiJieguo.zhongwei }}</span>
-              <span v-if="fengxianTongjiJieguo.diwei" class="hengfuPian diwei">低危 {{ fengxianTongjiJieguo.diwei }}</span>
+              <span v-if="sanjiTongjiJieguo.yichang" class="hengfuPian gaowei">异常 {{ sanjiTongjiJieguo.yichang }}</span>
+              <span v-if="sanjiTongjiJieguo.daishishi" class="hengfuPian zhongwei">待核实 {{ sanjiTongjiJieguo.daishishi }}</span>
               <button class="hengfuAnniu" @click="huifuZhenshiShuju">恢复真实数据</button>
             </div>
           </div>

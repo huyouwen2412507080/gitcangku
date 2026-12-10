@@ -6,22 +6,32 @@ import { huoquShangpinLiebiao } from '../api/shangpinApi.js'
 import { heyanDanzhengWenjian } from '../api/danzhengApi.js'
 import { syDuanHaxi, syGeshihuaShijian } from '../components/gongju/syGeshihua.js'
 import {
-  SHIJIAO_LIEBIAO, SHIJIAO_PEIZHI, yingyongQuanxian, shiBeiZheBi,
+  SHIJIAO_LIEBIAO, SHIJIAO_PEIZHI, QIYE_ZI_JUESE, yingyongQuanxian, shiBeiZheBi,
 } from '../components/gongju/syQuanxianGuolv.js'
+import { jianceFengxian, jiluFengxianDengji } from '../components/gongju/syFengxianJiancha.js'
 
 const suyuanMa = ref('')
 const jieguo = ref(null) // 原始完整结果（监管视角全量）
 const jiazaiZhong = ref(false)
 const shangpinXuanxiang = ref([])
 
+/* ===== 风险等级标注：对当前链做预警检测，逐条标注 正常/待核实/异常 ===== */
+const yujingLiebiao = ref([])
+function jiluDengji(ma) { return jiluFengxianDengji(ma, yujingLiebiao.value) }
+
 /* ===== 创新：按角色分级查看（共享中的隐私分级） ===== */
 const dangqianShijiao = ref('jianguan')
+// 入驻企业的具体子主体（海外供应商 / 保税物流仓），对应真实链上节点角色
+const dangqianZiJuese = ref('gongyingshang')
 // 视图结果：按当前视角实时过滤，不修改原始数据
-const xianShiJieguo = computed(() => yingyongQuanxian(jieguo.value, dangqianShijiao.value))
+const xianShiJieguo = computed(() => yingyongQuanxian(jieguo.value, dangqianShijiao.value, dangqianZiJuese.value))
 const dangqianPeizhi = computed(() => SHIJIAO_PEIZHI[dangqianShijiao.value] || SHIJIAO_PEIZHI.jianguan)
 function qiehuanShijiao(id) {
   if (!SHIJIAO_PEIZHI[id]) return
   dangqianShijiao.value = id
+}
+function qiehuanZiJuese(juese) {
+  dangqianZiJuese.value = juese
 }
 // 字段遮蔽样式：被脱敏的字段用虚线框 + 锁图标突出展示
 const suoClass = (v) => (shiBeiZheBi(v) ? 'suoZiDuan' : '')
@@ -49,6 +59,17 @@ async function zhixingChaxun() {
   jieguo.value = null
   try {
     jieguo.value = await chaxunSuyuanShijianzhou(ma)
+    // 用该商品自身的流转记录跑一次风险检测，得到每条记录的风险等级
+    const kuai = (jieguo.value.shijianzhou || []).map((jilu) => ({
+      index: jilu.qukuaiSuoyin,
+      timestamp: jilu.shijianchuo,
+      data: { suyuanMa: jilu.suyuanMa, huanjie: jilu.huanjie, shijianchuo: jilu.shijianchuo },
+    }))
+    yujingLiebiao.value = jianceFengxian({ qukuaiLiebiao: kuai, jiedianLiebiao: [] })
+    // 预先在原始数据上标注每条记录的风险等级（过滤后不丢失）
+    ;(jieguo.value.shijianzhou || []).forEach((jilu) => {
+      jilu._fengxianDengji = jiluFengxianDengji(jilu.suyuanMa, yujingLiebiao.value)
+    })
     ElMessage.success(`查询成功，共 ${jieguo.value.shijianzhou?.length || 0} 条流转记录`)
   } catch (err) { ElMessage.error(err.message) } finally { jiazaiZhong.value = false }
 }
@@ -110,6 +131,22 @@ onMounted(jiazaiShangpin)
           <span class="shijiaoWen"><strong>{{ p.ming }}</strong><small>{{ p.fu }}</small></span>
         </button>
       </div>
+      <!-- 入驻企业下钻：对应真实链上主体（海外供应商 / 保税物流仓） -->
+      <div v-if="dangqianShijiao === 'qiye'" class="ziJueseQu">
+        <span class="ziJueseBiaoti">企业主体</span>
+        <div class="ziJueseAnniuZu">
+          <button
+            v-for="z in QIYE_ZI_JUESE"
+            :key="z.juese"
+            class="ziJueseAnniu"
+            :class="{ 'xuanZhong': dangqianZiJuese === z.juese }"
+            @click="qiehuanZiJuese(z.juese)"
+          >
+            <strong>{{ z.ming }}</strong><small>{{ z.fu }}</small>
+          </button>
+        </div>
+        <div class="ziJueseShuoming">该身份对应链上「{{ QIYE_ZI_JUESE.find(x => x.juese === dangqianZiJuese)?.ming }}」节点，只查看本主体负责环节的存证记录。</div>
+      </div>
       <div class="shijiaoShuoming">
         <el-alert :title="dangqianPeizhi.yan" type="info" :closable="false" show-icon />
         <div class="shijiaoKuan">
@@ -167,16 +204,22 @@ onMounted(jiazaiShangpin)
             <el-card v-if="jilu._shouXian" shadow="never" class="jiluKa shouXianKa">
               <div class="jiluTou">
                 <span class="huanjie">{{ jilu.huanjieMingcheng || '受限环节' }}</span>
-                <el-tag type="info" size="small" effect="plain">🔒 非本主体环节</el-tag>
+                <span>
+                  <span class="fengxianBiao" :style="{ background: (jilu._fengxianDengji || jiluDengji(jilu.suyuanMa)).se }">{{ (jilu._fengxianDengji || jiluDengji(jilu.suyuanMa)).wen }}</span>
+                  <el-tag type="info" size="small" effect="plain" style="margin-left:6px">🔒 仅监管可见</el-tag>
+                </span>
               </div>
-              <div class="shouXianWen">该环节由 <b>{{ jilu.jueseMingcheng || '其他主体' }}</b> 负责，按信息分级策略，详情仅对该主体与海关/监管开放。</div>
+              <div class="shouXianWen">该环节由 <b>{{ jilu.jueseMingcheng || '其他主体' }}</b> 负责，非当前所选主体，按信息分级策略，含报关信息与单证在内的详情<b>仅监管可见</b>。</div>
             </el-card>
 
             <!-- 消费者视角：极简卡，只看来源环节 + 验真结论 -->
             <el-card v-else-if="dangqianShijiao === 'xiaofeizhe'" shadow="hover" class="jiluKa xiaofeiKa">
               <div class="jiluTou">
                 <span class="huanjie">{{ jilu.huanjieMingcheng }}</span>
-                <el-tag :type="jilu._yanZhengJieLun === '验真通过' ? 'success' : 'danger'" size="small">{{ jilu._yanZhengJieLun }}</el-tag>
+                <span>
+                  <span class="fengxianBiao" :style="{ background: (jilu._fengxianDengji || jiluDengji(jilu.suyuanMa)).se }">{{ (jilu._fengxianDengji || jiluDengji(jilu.suyuanMa)).wen }}</span>
+                  <el-tag :type="jilu._yanZhengJieLun === '验真通过' ? 'success' : 'danger'" size="small" style="margin-left:6px">{{ jilu._yanZhengJieLun }}</el-tag>
+                </span>
               </div>
               <div class="xiaofeiWen"><el-icon><CircleCheck /></el-icon> 该环节已在区块链存证，来源 {{ jilu.jueseMingcheng }}，消费者可见来源与验真结论。</div>
             </el-card>
@@ -185,7 +228,10 @@ onMounted(jiazaiShangpin)
             <el-card v-else shadow="hover" class="jiluKa">
               <div class="jiluTou">
                 <span class="huanjie">{{ jilu.huanjieMingcheng }}</span>
-                <el-tag :type="jilu.qianmingYouxiao ? 'success' : 'danger'" size="small">{{ jilu.youQianming ? (jilu.qianmingYouxiao ? '签名有效' : '签名无效') : '无签名' }}</el-tag>
+                <span>
+                  <span class="fengxianBiao" :style="{ background: (jilu._fengxianDengji || jiluDengji(jilu.suyuanMa)).se }">{{ (jilu._fengxianDengji || jiluDengji(jilu.suyuanMa)).wen }}</span>
+                  <el-tag :type="jilu.qianmingYouxiao ? 'success' : 'danger'" size="small" style="margin-left:6px">{{ jilu.youQianming ? (jilu.qianmingYouxiao ? '签名有效' : '签名无效') : '无签名' }}</el-tag>
+                </span>
               </div>
               <el-descriptions :column="3" size="small">
                 <el-descriptions-item label="操作角色">{{ jilu.jueseMingcheng }}</el-descriptions-item>
@@ -269,6 +315,21 @@ onMounted(jiazaiShangpin)
 .kuanBiao .el-icon { color: var(--sy-jiashi-qing); font-size: 12px; }
 .quanxianTishi { margin-top: 10px; font-size: 10px; color: var(--sy-jiashi-wenzi-ci); line-height: 1.6; }
 .quanxianTishi b { color: var(--sy-jiashi-hong); }
+
+/* 入驻企业子主体下钻 */
+.ziJueseQu { margin: 6px 0 12px; padding: 10px 12px; border-radius: 10px; background: rgba(var(--sy-zhu-rgb), 0.06); border: 1px dashed var(--sy-jiashi-biankuang-liang); }
+.ziJueseBiaoti { font-size: 11px; font-weight: 600; color: var(--sy-jiashi-wenzi); margin-right: 10px; }
+.ziJueseAnniuZu { display: inline-flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.ziJueseAnniu {
+  display: inline-flex; flex-direction: column; gap: 2px; padding: 7px 14px; cursor: pointer; text-align: left;
+  border: 1px solid var(--sy-jiashi-biankuang); border-radius: 8px; background: rgba(var(--sy-beijing-rgb), 0.72);
+  color: var(--sy-jiashi-wenzi); transition: all 0.2s ease;
+}
+.ziJueseAnniu:hover { border-color: var(--sy-jiashi-lan); }
+.ziJueseAnniu.xuanZhong { border-color: var(--sy-jiashi-qing); background: rgba(var(--sy-qing-rgb), 0.14); box-shadow: 0 0 0 1px var(--sy-jiashi-qing) inset; }
+.ziJueseAnniu strong { font-size: 12px; }
+.ziJueseAnniu small { font-size: 10px; color: var(--sy-jiashi-wenzi-ci); }
+.ziJueseShuoming { margin-top: 8px; font-size: 10px; color: var(--sy-jiashi-wenzi-ci); }
 .suoZiDuan {
   display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 11px;
   color: var(--sy-jiashi-wenzi-ci); background: rgba(var(--sy-ci-rgb), 0.09);
@@ -279,4 +340,7 @@ onMounted(jiazaiShangpin)
 .shouXianWen b { color: var(--sy-jiashi-wenzi); }
 .xiaofeiWen { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--sy-jiashi-wenzi-ci); }
 .xiaofeiWen .el-icon { color: var(--sy-jiashi-qing); }
+
+/* 溯源记录旁风险等级标注：正常绿 / 待核实黄 / 异常红 */
+.fengxianBiao { display: inline-block; color: #fff; font-size: 10px; font-weight: 500; padding: 2px 8px; border-radius: 10px; vertical-align: middle; }
 </style>

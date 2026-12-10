@@ -32,9 +32,28 @@ const DENGJI = {
   diwei: { wen: '低危', se: '#3ea0ff', zh: 1 },
 };
 
+// 展示用三级风险等级：正常绿 / 待核实黄 / 异常红
+// 保留内部 gaowei/zhongwei/diwei 规则判定，只在展示层映射为用户要求的三档。
+export const SANJI_DENGJI = {
+  zhengchang: { wen: '正常', se: '#2e9e5b', lei: 'zhengchang' },
+  daishishi: { wen: '待核实', se: '#e6a23c', lei: 'daishishi' },
+  yichang: { wen: '异常', se: '#f56c6c', lei: 'yichang' },
+};
+
+/** 内部危险度 → 展示三级 */
+export function daoSanji(dengji) {
+  if (dengji === 'gaowei') return SANJI_DENGJI.yichang;
+  if (dengji === 'zhongwei' || dengji === 'diwei') return SANJI_DENGJI.daishishi;
+  return SANJI_DENGJI.zhengchang;
+}
+
 function huoquShijian(kuai) {
   const ju = typeof kuai?.data === 'object' && kuai.data ? kuai.data : {};
   return ju.shijianchuo || ju.timestamp || kuai.timestamp || Date.now();
+}
+function juDeSuyuanMa(kuai) {
+  const ju = typeof kuai?.data === 'object' && kuai.data ? kuai.data : {};
+  return ju.suyuanMa || '';
 }
 function geShihuaShijian(ms) {
   try {
@@ -102,7 +121,7 @@ function jianchaShijianDaogua(qukuai) {
       dengji: 'gaowei',
       dengjiWen: DENGJI.gaowei.wen,
       yan: `区块 #${hou.index} 的时间（${geShihuaShijian(tHou)}）早于前一块 #${qian.index}（${geShihuaShijian(tQian)}），时间线倒挂。`,
-      zhengju: { qianKuai: qian.index, houKuai: hou.index, chaMs: Number(tQian) - Number(tHou) },
+      zhengju: { qianKuai: qian.index, houKuai: hou.index, chaMs: Number(tQian) - Number(tHou), suyuanMa: juDeSuyuanMa(hou) },
       shijian: geShihuaShijian(tHou),
     });
   }
@@ -230,10 +249,24 @@ export function jianceFengxian({ qukuaiLiebiao = [], jiedianLiebiao = [], quanwa
     ...jianchaHuanjieQueshi(qukuai),
     ...jianchaJiedianFencha(jiedian, quanwangYizhi),
   ];
-  // 高危优先，同级按时间倒序
-  return suoYou.sort(
+  // 高危优先，同级按时间倒序；并附加展示三级（正常/待核实/异常）
+  const paiXu = suoYou.sort(
     (a, b) => DENGJI[b.dengji].zh - DENGJI[a.dengji].zh || String(b.shijian).localeCompare(String(a.shijian)),
   );
+  return paiXu.map((xiang) => ({ ...xiang, sanji: daoSanji(xiang.dengji) }));
+}
+
+/**
+ * 按溯源码取某条记录的风险等级（供溯源时间轴旁标注）。
+ * 命中该批次任一预警 → 取最高等级；否则"正常"。
+ */
+export function jiluFengxianDengji(suyuanMa, yujingLiebiao = []) {
+  const mingZhong = yujingLiebiao.filter(
+    (x) => x.zhengju?.suyuanMa === suyuanMa || (x.id || '').includes(suyuanMa),
+  );
+  if (!mingZhong.length) return SANJI_DENGJI.zhengchang;
+  if (mingZhong.some((x) => x.dengji === 'gaowei')) return SANJI_DENGJI.yichang;
+  return SANJI_DENGJI.daishishi;
 }
 
 /** 风险扣分：用于健康度评分（每条高危 -12 / 中危 -7 / 低危 -3，下限 0） */

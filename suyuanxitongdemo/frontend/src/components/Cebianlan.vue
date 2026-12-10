@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { Fold, Expand, Refresh, Link, DataLine, CircleCheck } from '@element-plus/icons-vue';
+import { Fold, Expand, Refresh, Link, DataLine, CircleCheck, Monitor, EditPen, Search } from '@element-plus/icons-vue';
 import {
   syChufaQuanwangShuaxin,
   syQuanwangShuaxinZhong,
@@ -24,9 +24,9 @@ const activeMenu = computed(() => route.path);
 
 // 三个图标 Monitor / EditPen / Search 由 main.js 全局注册
 const caidanLiebiao = [
-  { path: '/jiankong', biaoti: '节点监控', icon: 'Monitor' },
-  { path: '/luru', biaoti: '流转存证', icon: 'EditPen' },
-  { path: '/chaxun', biaoti: '溯源验真', icon: 'Search' },
+  { path: '/jiankong', biaoti: '节点监控', icon: Monitor },
+  { path: '/luru', biaoti: '流转存证', icon: EditPen },
+  { path: '/chaxun', biaoti: '溯源验真', icon: Search },
 ];
 
 const jiedianJiankang = computed(() => {
