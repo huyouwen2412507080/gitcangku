@@ -261,6 +261,7 @@ const yeMianKuaiJie = [
   { path: '/jiankong', ming: '节点监控', icon: Monitor },
   { path: '/luru', ming: '流转存证', icon: EditPen },
   { path: '/chaxun', ming: '溯源验真', icon: Search },
+  { path: '/zhaohui', ming: '批次召回', icon: Collection },
 ];
 
 /* ===================== 创新10：溯源凭证导出（Canvas 生成 PNG） ===================== */
@@ -377,6 +378,11 @@ const daoLanNeiRong = [
     shuo: '在区块浏览器中选中一个区块，点击「模拟篡改」，亲眼看到从该块开始后继哈希链全部断裂。',
     an: '点击顶部工具栏的链条图标即可打开浏览器，演示后记得恢复。',
   },
+  {
+    path: '/zhaohui', biaoti: '⑤ 批次召回（创新点）',
+    shuo: '把溯源记录用于批次追踪和召回：选问题批次，一键回溯链上流向哪些仓、关联哪些订单，辅助精准召回。',
+    an: '选择批次后点「一键召回分析」，可导出召回单。',
+  },
 ];
 function yingyongDaoLanBu() {
   const xiang = daoLanNeiRong[daoLanBu.value];
@@ -445,7 +451,7 @@ const kuaijieJianLieBiao = [
   { jian: '⌘ / Ctrl + T', shuo: '轮换下一套主题配色' },
   { jian: '⌘ / Ctrl + G', shuo: '开启一键演示导览' },
   { jian: '⌘ / Ctrl + /', shuo: '显示快捷键帮助' },
-  { jian: '1 / 2 / 3', shuo: '快速切换三个业务页面' },
+  { jian: '1 / 2 / 3 / 4', shuo: '快速切换四个业务页面' },
   { jian: 'Esc', shuo: '关闭弹窗与面板' },
 ];
 
@@ -506,6 +512,7 @@ const minglingLieBiao = computed(() => {
     { biaoti: '联盟链节点监控', fu: '查看三节点健康与全网一致性', icon: Monitor, jian: '1', path: '/jiankong' },
     { biaoti: '跨境流转与存证', fu: '商品建档 · 签名上链 · 单证上传', icon: EditPen, jian: '2', path: '/luru' },
     { biaoti: '扫码溯源与验真', fu: '全链时间轴 · 签名与单证验真', icon: Search, jian: '3', path: '/chaxun' },
+    { biaoti: '跨境商品批次召回', fu: '批次追踪 · 流向仓库与关联订单定位', icon: Collection, jian: '4', path: '/zhaohui' },
     { biaoti: '刷新全网状态', fu: '重新巡检所有链节点', icon: Refresh, jian: 'R', dongzuo: 'shuaxin' },
     { biaoti: '同步所有节点', fu: '向健康节点拉取最新账本', icon: Connection, jian: 'S', dongzuo: 'tongbu' },
     { biaoti: '切换操作角色', fu: `当前：${juesePeizhi.value.mingcheng}`, icon: Operation, jian: 'Q', dongzuo: 'juese' },
@@ -581,8 +588,8 @@ function quanjuAnjian(event) {
   if (zuhe && jian === 't') { event.preventDefault(); xiaYiGeZhuTi(); return; }
   if (zuhe && jian === 'g') { event.preventDefault(); kaiQiDaoLan(); return; }
   if (zuhe && event.key === '/') { event.preventDefault(); bangZhuMianBan.value = true; return; }
-  if (!zuhe && ['1', '2', '3'].includes(event.key)) {
-    const mutao = ['/jiankong', '/luru', '/chaxun'];
+  if (!zuhe && ['1', '2', '3', '4'].includes(event.key)) {
+    const mutao = ['/jiankong', '/luru', '/chaxun', '/zhaohui'];
     if (route.path !== mutao[Number(event.key) - 1]) router.push(mutao[Number(event.key) - 1]);
   }
 }
@@ -598,6 +605,7 @@ const dangqianFuBiaoti = computed(() => ({
   '/jiankong': '实时监控三大联盟链节点的出块、哈希与同步状态',
   '/luru': '商品建档 · 分级签名上链 · 单证存证',
   '/chaxun': '输入溯源码查看全生命周期流转与验真',
+  '/zhaohui': '把溯源记录用于批次追踪和召回 · 流向仓库与关联订单定位',
 }[route.path] || '基于区块链的自贸港跨境电商溯源与存证系统'));
 
 onMounted(() => {
@@ -1103,7 +1111,7 @@ onUnmounted(() => {
             </button>
           </div>
           <!-- 快速切页 -->
-          <div class="kcFenLei">快速切页 <small>⌘1 / 2 / 3</small></div>
+          <div class="kcFenLei">快速切页 <small>⌘1 / 2 / 3 / 4</small></div>
           <div class="yeMianXuanZe">
             <button
               v-for="(ym, i) in yeMianKuaiJie"
